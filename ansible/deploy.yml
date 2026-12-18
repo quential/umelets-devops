@@ -82,15 +82,56 @@
           no_log: true
           diff: false
 
+        - name: Снять состояние контейнеров перед развёртыванием
+          ansible.builtin.command:
+            argv:
+              - docker
+              - compose
+              - -p
+              - umelets-deploy
+              - ps
+              - --all
+              - --format
+              - "{% raw %}{{.Service}} {{.ID}} {{.State}}{% endraw %}"
+            chdir: "{{ app_dir }}"
+          register: compose_before
+          changed_when: false
+          when: not ansible_check_mode
+
+        - name: Загрузить версию приложения из реестра
+          ansible.builtin.command: docker compose -p umelets-deploy pull app
+          args:
+            chdir: "{{ app_dir }}"
+          changed_when: false
+          when: not ansible_check_mode
+
         - name: Применить конфигурацию Compose
           community.docker.docker_compose_v2:
             project_src: "{{ app_dir }}"
             project_name: umelets-deploy
             state: present
             build: never
-            pull: always
+            pull: missing
             wait: true
             wait_timeout: 120
+          # Операции скачивания не считаются изменениями запущенного стека.
+          changed_when: false
+          when: not ansible_check_mode
+
+        - name: Сравнить состав и состояние контейнеров после запуска
+          ansible.builtin.command:
+            argv:
+              - docker
+              - compose
+              - -p
+              - umelets-deploy
+              - ps
+              - --all
+              - --format
+              - "{% raw %}{{.Service}} {{.ID}} {{.State}}{% endraw %}"
+            chdir: "{{ app_dir }}"
+          register: compose_after
+          changed_when: (compose_before.stdout_lines | sort) != (compose_after.stdout_lines | sort)
           when: not ansible_check_mode
 
         - name: Подтвердить готовность API и базы данных
