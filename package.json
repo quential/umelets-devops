@@ -1,0 +1,20 @@
+{
+  "name": "umelets-devops",
+  "version": "0.1.0",
+  "private": true,
+  "description": "УМЕЛЕЦ.Принт — сервис заказов типографии",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "lint": "eslint src tests",
+    "test": "jest tests/unit --runInBand",
+    "test:integration": "jest tests/integration --runInBand"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "prom-client": "^15.1.3"
+  }
+}
