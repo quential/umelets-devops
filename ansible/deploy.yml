@@ -89,7 +89,6 @@
             state: present
             build: never
             pull: always
-            ignore_pull_events: true
             wait: true
             wait_timeout: 120
           when: not ansible_check_mode
