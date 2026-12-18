@@ -137,7 +137,9 @@
             "uid": "prometheus"
           },
           "expr": "sum by (urgency) (print_orders_created_total) or on() vector(0)",
-          "legendFormat": "{{urgency}}"
+          "legendFormat": "{{urgency}}",
+          "instant": true,
+          "range": false
         }
       ]
     }
