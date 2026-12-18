@@ -73,6 +73,8 @@ ansible-playbook -i ansible/inventory.ini ansible/deploy.yml -K --ask-vault-pass
 - [Схемы стенда и конвейера](docs/architecture.md)
 - [Pull Request и Git-flow](https://github.com/quential/umelets-devops/pulls?q=is%3Apr)
 - [Конвейер CI/CD](https://github.com/quential/umelets-devops/actions/workflows/ci-cd.yml)
+- Экспресс-заказ: [красный запуск](https://github.com/quential/umelets-devops/actions/runs/50278254782) и [зелёный запуск](https://github.com/quential/umelets-devops/actions/runs/50278440261)
+- Экспресс-заказ: [красный запуск](https://github.com/quential/umelets-devops/actions/runs/50278254782) и [зелёный запуск](https://github.com/quential/umelets-devops/actions/runs/50278440261)
 - [Тег v1.0.0](https://github.com/quential/umelets-devops/tree/v1.0.0)
 - [Пакет GHCR](https://github.com/quential/umelets-devops/pkgs/container/umelets-devops)
 - [Теги Docker Hub](https://hub.docker.com/r/quential/umelets-api/tags)
