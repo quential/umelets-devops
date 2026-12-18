@@ -1,0 +1,106 @@
+- name: Развернуть «УМЕЛЕЦ.Принт» из реестра
+  hosts: local
+  gather_facts: true
+  vars_files:
+    - secrets.yml
+  vars:
+    app_dir: /opt/umelets
+    app_port: 3000
+    prometheus_port: 9090
+    grafana_port: 3001
+    app_tag: latest
+    use_become: true
+    app_image: "ghcr.io/{{ ghcr_user }}/umelets-devops:{{ app_tag }}"
+  tasks:
+    - name: Проверить параметры образа и секреты
+      ansible.builtin.assert:
+        that:
+          - ghcr_user is match('^[a-z0-9][a-z0-9-]*$')
+          - db_password is string and db_password | length >= 12
+          - grafana_password is string and grafana_password | length >= 12
+      no_log: true
+
+    - name: Проверить Docker Compose
+      ansible.builtin.command: docker compose version
+      register: compose_version
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Установить Docker и Compose при отсутствии на Ubuntu
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+        state: present
+        update_cache: true
+      become: true
+      when:
+        - compose_version.rc != 0
+        - ansible_facts.distribution == 'Ubuntu'
+
+    - name: Проверить доступ к Docker Engine
+      ansible.builtin.command: docker info --format '{{ "{{" }}.ServerVersion{{ "}}" }}'
+      changed_when: false
+      check_mode: false
+      when: not ansible_check_mode
+
+    - name: Создать каталог стенда
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: "{{ ansible_facts.user_id }}"
+        mode: "0755"
+      become: "{{ use_become | bool }}"
+
+    - name: Проверить наличие каталога после подготовки
+      ansible.builtin.stat:
+        path: "{{ app_dir }}"
+      register: target_dir
+
+    - name: Подготовить конфигурацию и запустить Compose
+      when: target_dir.stat.exists
+      block:
+        - name: Скопировать файл Compose
+          ansible.builtin.copy:
+            src: ../deploy/compose.yaml
+            dest: "{{ app_dir }}/compose.yaml"
+            mode: "0644"
+
+        - name: Скопировать конфигурацию мониторинга
+          ansible.builtin.copy:
+            src: ../monitoring/
+            dest: "{{ app_dir }}/monitoring/"
+            mode: "0644"
+            directory_mode: "0755"
+
+        - name: Записать защищённый файл .env
+          ansible.builtin.template:
+            src: env.j2
+            dest: "{{ app_dir }}/.env"
+            mode: "0600"
+          no_log: true
+          diff: false
+
+        - name: Применить конфигурацию Compose
+          community.docker.docker_compose_v2:
+            project_src: "{{ app_dir }}"
+            project_name: umelets-deploy
+            state: present
+            build: never
+            pull: always
+            ignore_pull_events: true
+            wait: true
+            wait_timeout: 120
+          when: not ansible_check_mode
+
+        - name: Подтвердить готовность API и базы данных
+          ansible.builtin.uri:
+            url: "http://127.0.0.1:{{ app_port }}/health"
+            return_content: true
+            use_proxy: false
+          register: health
+          until: health.status == 200 and health.json.db == 'up'
+          retries: 20
+          delay: 3
+          when: not ansible_check_mode
