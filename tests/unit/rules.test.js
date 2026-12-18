@@ -14,3 +14,8 @@ test('отсутствующие поля и недопустимый тираж
   expect(validate({ client: 'Демо-клиент', item: 'Буклеты', copies: 2147483648, urgency: 'urgent' }))
     .toHaveLength(1);
 });
+
+test('экспресс-заказ готов через 4 часа', () => {
+  expect(calcReadyHours('express')).toBe(4);
+  expect(validate({ client: 'Демо-клиент', item: 'Баннеры', copies: 4, urgency: 'express' })).toEqual([]);
+});
