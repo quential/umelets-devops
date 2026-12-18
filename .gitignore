@@ -1,0 +1,8 @@
+node_modules/
+.env
+coverage/
+*.log
+ansible/*.retry
+ansible/secrets.yml
+.vault-pass
+.DS_Store
